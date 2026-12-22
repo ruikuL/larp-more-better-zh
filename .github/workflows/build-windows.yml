@@ -22,10 +22,15 @@ jobs:
     steps:
       - name: Check out source
         uses: actions/checkout@v4
-        with:
-          # Fixture files under compat/v0.6 are verified by raw bytes; CRLF
-          # conversion on the Windows runner breaks their Ed25519 signature.
-          config: core.autocrlf=false
+
+      - name: Restore raw LF bytes for signed fixtures
+        working-directory: .
+        shell: pwsh
+        run: |
+          # The Windows runner enables core.autocrlf, which rewrites text
+          # blobs to CRLF and breaks Ed25519 verification over raw bytes.
+          git config --local core.autocrlf false
+          git -c core.autocrlf=false checkout-index -f -a
 
       - name: Verify checkout line endings
         shell: pwsh
