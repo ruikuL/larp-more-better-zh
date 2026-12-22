@@ -119,7 +119,14 @@ pub fn check_v07(root: &Path, cfg: &LmbConfig, hw: &discover::Hardware) -> Resul
             None => find_dlss_nr(root, &active.dlss5_nr.effective)?
                 .context("Missing nvngx_dlssnr.dll")?,
         };
-        verify(&nr, true).context("invalid nvngx_dlssnr.dll")?;
+        if let Err(e) = verify(&nr, true) {
+            // Community DLSS 5 / openNR builds ship a valid 64-bit PE without an
+            // NVIDIA Authenticode certificate. Keep accepting them instead of
+            // blocking the whole launch; signed NGX decides at runtime.
+            verify(&nr, false)
+                .with_context(|| format!("invalid nvngx_dlssnr.dll ({e:#})"))?;
+            tracing::warn!("nvngx_dlssnr.dll has no valid NVIDIA Authenticode signature; accepted unsigned build: {e:#}");
+        }
     }
     Ok(())
 }
