@@ -1,0 +1,51 @@
+name: Build Windows launcher (zh-CN)
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "launcher/**"
+      - "rust-toolchain.toml"
+      - ".github/workflows/build-windows.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 90
+    defaults:
+      run:
+        working-directory: launcher
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Install pinned Rust toolchain
+        working-directory: .
+        run: rustup show
+
+      - name: Set up MSVC developer environment
+        uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+
+      - name: Build larp-launcher (release)
+        run: cargo build --locked --release -p larp-launcher
+
+      - name: Report artifact hash
+        shell: pwsh
+        run: |
+          $exe = "target/release/larp-launcher.exe"
+          Get-Item $exe | Format-List Name, Length, LastWriteTime
+          Get-FileHash $exe -Algorithm SHA256 | Format-List
+
+      - name: Upload larp-launcher.exe
+        uses: actions/upload-artifact@v4
+        with:
+          name: larp-launcher-zh-cn
+          path: launcher/target/release/larp-launcher.exe
+          if-no-files-found: error
+          retention-days: 7
