@@ -46,7 +46,7 @@ pub(super) fn label(p: &mut Painter, s: &str, x: f32, y: f32, size: f32, c: Rgba
     p.text(s, x, y, ty(size), c, false);
 }
 pub(super) fn fit(p: &mut Painter, s: &str, w: f32, size: f32) -> String {
-    let localized = crate::i18n::tr_dynamic(s);
+    let localized = larp_ui::i18n::tr_dynamic(s);
     let s = localized.as_deref().unwrap_or(s);
     let mut t = s.chars().take(150).collect::<String>();
     if p.measure(&t, ty(size), false) > w {
